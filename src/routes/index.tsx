@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Plus, SquarePen, CheckCheck, CircleX, CircleCheck, Timer, ChevronDown, ArrowDown, Square, Play, Palette, Trash2 } from "lucide-react";
+import { Plus, SquarePen, CheckCheck, CircleX, CircleCheck, Timer, ChevronDown, ArrowDown, Square, Play, Palette } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -137,7 +137,6 @@ function Board({ title, storageKey, seed, tasksKey }: { title: string; storageKe
                 <li key={t.id} className="animate-pop flex items-center gap-3 px-2">
                   <span>•</span><span className="flex-1">{t.title}</span>
                   <button aria-label="Complete task" onClick={() => setTasks((ts) => ts.filter((x) => x.id !== t.id))}><CheckCheck className="h-5 w-5" /></button>
-                  <button aria-label="Remove task" onClick={() => setTasks((ts) => ts.filter((x) => x.id !== t.id))}><Trash2 className="h-5 w-5 text-destructive" /></button>
                 </li>
               ))}
             </ul>
