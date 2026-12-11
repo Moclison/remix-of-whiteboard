@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { Plus, SquarePen, CheckCheck, CircleX, CircleCheck, Timer, ChevronDown, ArrowDown, Square, Play, Palette } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Plus, SquarePen, CheckCheck, CircleX, CircleCheck, Timer, ChevronDown, ArrowDown, Square, Play, Palette, Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,13 +22,13 @@ const THEMES = ["chalk", "forest", "ocean", "sunset", "midnight", "obsidian", "d
 
 function useStored<T>(key: string, initial: T) {
   const [v, setV] = useState<T>(initial);
-  const loaded = useRef(false);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     const raw = localStorage.getItem(key);
     if (raw) try { setV(JSON.parse(raw)); } catch {}
-    loaded.current = true;
+    setLoaded(true);
   }, [key]);
-  useEffect(() => { if (loaded.current) localStorage.setItem(key, JSON.stringify(v)); }, [key, v]);
+  useEffect(() => { if (loaded) localStorage.setItem(key, JSON.stringify(v)); }, [loaded, key, v]);
   return [v, setV] as const;
 }
 
@@ -42,7 +42,7 @@ function Index() {
   return (
     <main className="mx-auto min-h-screen max-w-7xl p-4 md:p-8">
       <header className="mb-4 flex items-center justify-between">
-        <h1 className="font-display text-4xl md:text-5xl">{flipped ? "Projects Board" : "Whiteboard"}</h1>
+        <h1 className="font-display text-4xl md:text-5xl">Whiteboard</h1>
         <label className="flex items-center gap-2 text-sm">
           <Palette className="h-5 w-5" />
           <select value={theme} onChange={(e) => setTheme(e.target.value)} className="rounded border bg-input px-2 py-1 capitalize">
@@ -53,10 +53,10 @@ function Index() {
       <div className="flip-scene">
         <div className={`flip-card grid ${flipped ? "flip-flipped" : ""}`}>
           <div className={`flip-face col-start-1 row-start-1 ${flipped ? "pointer-events-none" : ""}`}>
-            <Board title="Study Plans" storageKey="wb-plans" withTasks seed={[{ id: "1", date: "2026-12-13", title: "Read Circuit Analysis book", details: "Read chapter 3, take notes on Kirchhoff's laws, and do 5 practice problems." }]} />
+            <Board title="Study Plans" storageKey="wb-plans" tasksKey="wb-tasks" seed={[{ id: "1", date: "2026-12-13", title: "Read Circuit Analysis book", details: "Read chapter 3, take notes on Kirchhoff's laws, and do 5 practice problems." }]} />
           </div>
           <div className={`flip-face flip-back col-start-1 row-start-1 ${flipped ? "" : "pointer-events-none"}`}>
-            <Board title="Projects" storageKey="wb-projects" seed={[{ id: "p1", date: "2026-12-20", title: "Build a breadboard radio", details: "Order parts, follow the schematic, test each stage." }]} />
+            <Board title="Project Plan" storageKey="wb-projects" tasksKey="wb-project-tasks" seed={[{ id: "p1", date: "2026-12-20", title: "Build a breadboard radio", details: "Order parts, follow the schematic, test each stage." }]} />
           </div>
         </div>
       </div>
@@ -70,9 +70,9 @@ function Index() {
   );
 }
 
-function Board({ title, storageKey, seed, withTasks }: { title: string; storageKey: string; seed: Plan[]; withTasks?: boolean }) {
+function Board({ title, storageKey, seed, tasksKey }: { title: string; storageKey: string; seed: Plan[]; tasksKey: string }) {
   const [plans, setPlans] = useStored<Plan[]>(storageKey, seed);
-  const [tasks, setTasks] = useStored<Task[]>("wb-tasks", [{ id: "t1", title: "Open a bank account" }, { id: "t2", title: "Buy a book" }]);
+  const [tasks, setTasks] = useStored<Task[]>(tasksKey, tasksKey === "wb-tasks" ? [{ id: "t1", title: "Open a bank account" }, { id: "t2", title: "Buy a book" }] : []);
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState<Plan | null>(null); // new or editing
   const [newTask, setNewTask] = useState("");
@@ -126,7 +126,7 @@ function Board({ title, storageKey, seed, withTasks }: { title: string; storageK
         </section>
 
         <div className="flex flex-col gap-4">
-          {withTasks && (<>
+          {(<>
           <section className="flex min-h-[250px] flex-1 flex-col rounded-lg bg-panel p-4 text-panel-foreground">
             <div className="flex items-start justify-between gap-2">
               <h2 className="font-display text-4xl">Tasks</h2>
@@ -137,6 +137,7 @@ function Board({ title, storageKey, seed, withTasks }: { title: string; storageK
                 <li key={t.id} className="animate-pop flex items-center gap-3 px-2">
                   <span>•</span><span className="flex-1">{t.title}</span>
                   <button aria-label="Complete task" onClick={() => setTasks((ts) => ts.filter((x) => x.id !== t.id))}><CheckCheck className="h-5 w-5" /></button>
+                  <button aria-label="Remove task" onClick={() => setTasks((ts) => ts.filter((x) => x.id !== t.id))}><Trash2 className="h-5 w-5 text-destructive" /></button>
                 </li>
               ))}
             </ul>
