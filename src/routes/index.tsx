@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Plus, SquarePen, CheckCheck, CircleX, CircleCheck, Timer, ChevronDown, Square, Play, Palette } from "lucide-react";
+import { Plus, SquarePen, CheckCheck, CircleX, CircleCheck, Timer, ChevronDown, ArrowDown, Square, Play, Palette } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/")({
 
 type Plan = { id: string; date: string; title: string; details: string };
 type Task = { id: string; title: string };
-const THEMES = ["chalk", "forest", "ocean", "sunset", "midnight"] as const;
+const THEMES = ["chalk", "forest", "ocean", "sunset", "midnight", "obsidian", "dracula", "ember", "deep-sea"] as const;
 
 function useStored<T>(key: string, initial: T) {
   const [v, setV] = useState<T>(initial);
@@ -37,15 +37,46 @@ const fmtDate = (d: string) => { const [y, m, day] = d.split("-"); return y ? `$
 
 function Index() {
   const [theme, setTheme] = useStored<string>("wb-theme", "chalk");
-  const [plans, setPlans] = useStored<Plan[]>("wb-plans", [
-    { id: "1", date: "2026-12-13", title: "Read Circuit Analysis book", details: "Read chapter 3, take notes on Kirchhoff's laws, and do 5 practice problems." },
-  ]);
+  const [flipped, setFlipped] = useState(false);
+  useEffect(() => { document.documentElement.dataset["theme"] = theme; }, [theme]);
+  return (
+    <main className="mx-auto min-h-screen max-w-7xl p-4 md:p-8">
+      <header className="mb-4 flex items-center justify-between">
+        <h1 className="font-display text-4xl md:text-5xl">{flipped ? "Projects Board" : "Whiteboard"}</h1>
+        <label className="flex items-center gap-2 text-sm">
+          <Palette className="h-5 w-5" />
+          <select value={theme} onChange={(e) => setTheme(e.target.value)} className="rounded border bg-input px-2 py-1 capitalize">
+            {THEMES.map((t) => <option key={t} value={t}>{t.replace("-", " ")}</option>)}
+          </select>
+        </label>
+      </header>
+      <div className="flip-scene">
+        <div className={`flip-card grid ${flipped ? "flip-flipped" : ""}`}>
+          <div className={`flip-face col-start-1 row-start-1 ${flipped ? "pointer-events-none" : ""}`}>
+            <Board title="Study Plans" storageKey="wb-plans" withTasks seed={[{ id: "1", date: "2026-12-13", title: "Read Circuit Analysis book", details: "Read chapter 3, take notes on Kirchhoff's laws, and do 5 practice problems." }]} />
+          </div>
+          <div className={`flip-face flip-back col-start-1 row-start-1 ${flipped ? "" : "pointer-events-none"}`}>
+            <Board title="Projects" storageKey="wb-projects" seed={[{ id: "p1", date: "2026-12-20", title: "Build a breadboard radio", details: "Order parts, follow the schematic, test each stage." }]} />
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 flex justify-end">
+        <button aria-label="Flip board" onClick={() => setFlipped(!flipped)}
+          className="grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground">
+          <ArrowDown className={`h-7 w-7 transition-transform duration-500 ${flipped ? "rotate-180" : ""}`} strokeWidth={3} />
+        </button>
+      </div>
+    </main>
+  );
+}
+
+function Board({ title, storageKey, seed, withTasks }: { title: string; storageKey: string; seed: Plan[]; withTasks?: boolean }) {
+  const [plans, setPlans] = useStored<Plan[]>(storageKey, seed);
   const [tasks, setTasks] = useStored<Task[]>("wb-tasks", [{ id: "t1", title: "Open a bank account" }, { id: "t2", title: "Buy a book" }]);
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState<Plan | null>(null); // new or editing
   const [newTask, setNewTask] = useState("");
 
-  useEffect(() => { document.documentElement.dataset["theme"] = theme; }, [theme]);
 
   const sel = draft ?? plans.find((p) => p.id === selected) ?? null;
   const isNew = draft && !plans.some((p) => p.id === draft.id);
@@ -57,24 +88,14 @@ function Index() {
     setDraft(null);
   };
 
-  return (
-    <main className="min-h-screen p-4 md:p-8">
-      <header className="mb-4 flex items-center justify-between">
-        <h1 className="font-display text-4xl md:text-5xl">Whiteboard</h1>
-        <label className="flex items-center gap-2 text-sm">
-          <Palette className="h-5 w-5" />
-          <select value={theme} onChange={(e) => setTheme(e.target.value)} className="rounded border bg-input px-2 py-1 capitalize">
-            {THEMES.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </label>
-      </header>
 
-      <div className="grid gap-4 lg:grid-cols-2 lg:h-[calc(100vh-8rem)]">
+  return (
+      <div className="grid gap-4 lg:grid-cols-2 lg:h-[calc(100vh-11rem)]">
         {/* Study Plans */}
         <section className="relative flex min-h-[400px] flex-col rounded-lg bg-panel p-4 text-panel-foreground">
           <div className="flex items-start justify-between">
-            <h2 className="font-display text-4xl">Study Plans</h2>
-            <button aria-label="Add study plan" onClick={() => setDraft({ id: uid(), date: new Date().toISOString().slice(0, 10), title: "", details: "" })}
+            <h2 className="font-display text-4xl">{title}</h2>
+            <button aria-label={`Add to ${title}`} onClick={() => setDraft({ id: uid(), date: new Date().toISOString().slice(0, 10), title: "", details: "" })}
               className="grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground transition hover:scale-105">
               <Plus className="h-8 w-8" strokeWidth={3} />
             </button>
@@ -82,7 +103,7 @@ function Index() {
           <ul className="mt-4 flex-1 space-y-2 overflow-y-auto pr-2">
             {plans.map((p) => draft?.id === p.id ? null : (
               <li key={p.id} onClick={() => { setDraft(null); setSelected(p.id); }}
-                className={`flex cursor-pointer items-center gap-4 rounded px-2 py-1 ${selected === p.id ? "bg-muted" : "hover:bg-muted/60"}`}>
+                className={`animate-pop flex cursor-pointer items-center gap-4 rounded px-2 py-1 ${selected === p.id ? "bg-muted" : "hover:bg-muted/60"}`}>
                 <span>•</span>
                 <span className="w-20 shrink-0">{fmtDate(p.date)}</span>
                 <span className="flex-1 uppercase">{p.title}</span>
@@ -91,7 +112,7 @@ function Index() {
               </li>
             ))}
             {draft && (
-              <li className="flex flex-wrap items-center gap-3 rounded bg-muted px-2 py-2">
+              <li className="animate-pop flex flex-wrap items-center gap-3 rounded bg-muted px-2 py-2">
                 <span>•</span>
                 <input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} className="rounded border bg-input px-1" />
                 <input autoFocus placeholder="Type task..." value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })}
@@ -100,12 +121,12 @@ function Index() {
                 <button aria-label="Save" onClick={save}><CircleCheck className="h-6 w-6" /></button>
               </li>
             )}
-            {!plans.length && !draft && <p className="text-muted-foreground">No study plans yet. Press + to add one.</p>}
+            {!plans.length && !draft && <p className="text-muted-foreground">Nothing here yet. Press + to add one.</p>}
           </ul>
         </section>
 
         <div className="flex flex-col gap-4">
-          {/* Tasks */}
+          {withTasks && (<>
           <section className="flex min-h-[250px] flex-1 flex-col rounded-lg bg-panel p-4 text-panel-foreground">
             <div className="flex items-start justify-between gap-2">
               <h2 className="font-display text-4xl">Tasks</h2>
@@ -113,7 +134,7 @@ function Index() {
             </div>
             <ul className="mt-3 flex-1 space-y-1 overflow-y-auto pr-2">
               {tasks.map((t) => (
-                <li key={t.id} className="flex items-center gap-3 px-2">
+                <li key={t.id} className="animate-pop flex items-center gap-3 px-2">
                   <span>•</span><span className="flex-1">{t.title}</span>
                   <button aria-label="Complete task" onClick={() => setTasks((ts) => ts.filter((x) => x.id !== t.id))}><CheckCheck className="h-5 w-5" /></button>
                 </li>
@@ -124,13 +145,14 @@ function Index() {
               <button className="rounded bg-primary px-3 text-primary-foreground"><Plus className="h-4 w-4" /></button>
             </form>
           </section>
+          </>)}
 
           {/* Details */}
           <section className="flex min-h-[250px] flex-1 flex-col rounded-lg bg-panel p-4 text-panel-foreground">
             <h2 className="font-display text-4xl">Details</h2>
             {sel ? (
               <>
-                <p className="uppercase">{sel.title || "New study plan"}</p>
+                <p className="uppercase">{sel.title || "New item"}</p>
                 <textarea
                   placeholder="How do you want to consume this information?"
                   value={sel.details}
@@ -138,11 +160,10 @@ function Index() {
                   className="mt-3 flex-1 resize-none rounded border bg-input p-2"
                 />
               </>
-            ) : <p className="mt-2 text-muted-foreground">Click a study plan to see its details.</p>}
+            ) : <p className="mt-2 text-muted-foreground">Click an item to see its details.</p>}
           </section>
         </div>
       </div>
-    </main>
   );
 }
 
