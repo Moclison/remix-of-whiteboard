@@ -45,7 +45,7 @@ function Index() {
   const [draft, setDraft] = useState<Plan | null>(null); // new or editing
   const [newTask, setNewTask] = useState("");
 
-  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => { document.documentElement.dataset["theme"] = theme; }, [theme]);
 
   const sel = draft ?? plans.find((p) => p.id === selected) ?? null;
   const isNew = draft && !plans.some((p) => p.id === draft.id);
